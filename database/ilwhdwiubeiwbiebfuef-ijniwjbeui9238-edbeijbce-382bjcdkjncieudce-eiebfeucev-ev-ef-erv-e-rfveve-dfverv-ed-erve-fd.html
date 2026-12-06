@@ -2102,6 +2102,17 @@ Choose Recommended Games to place this game in the right-hand homepage panel. Us
 
 <div class="checks">
 
+<label class="check">
+
+<input
+    id="topHeroBanner"
+    type="checkbox"
+>
+
+Pin as the single Top Hero Banner (above Featured &amp; Recommended)
+
+</label>
+
 
 <label class="check">
 
@@ -3181,6 +3192,13 @@ function editApp(id) {
                 ? app.tags.join(", ")
                 : "";
 
+    document
+        .getElementById(
+            "topHeroBanner"
+        )
+        .checked =
+            app.topHeroBanner === true;
+
 
     document
         .getElementById(
@@ -3244,6 +3262,13 @@ async function saveApp() {
 
 
     try {
+     if (data.topHeroBanner) {
+         const previousHeroes = allApps.filter(item => item.topHeroBanner === true && item.id !== editingAppId);
+         for (const prev of previousHeroes) {
+             await updateDoc(doc(db, "apps", prev.id), { topHeroBanner: false });
+         }
+     }
+
 
         if (editingAppId) {
 
@@ -3422,6 +3447,14 @@ function collectFormData() {
 
         whatsNew:
             get("whatsNew"),
+
+        topHeroBanner:
+            document
+                .getElementById(
+                    "topHeroBanner"
+                )
+                .checked,
+
 
         featured:
             document
@@ -3655,6 +3688,13 @@ function clearForm(confirmFirst = true) {
             "rating"
         )
         .value = "4.5";
+
+
+        document
+        .getElementById(
+            "topHeroBanner"
+        )
+        .checked = false;
 
 
     document
