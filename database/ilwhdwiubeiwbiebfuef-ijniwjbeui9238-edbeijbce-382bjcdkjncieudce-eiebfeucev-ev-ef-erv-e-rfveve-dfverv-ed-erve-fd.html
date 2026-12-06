@@ -2353,7 +2353,9 @@ Android
       <div class="field"><label for="entSortOrder">Display priority</label><input id="entSortOrder" type="number" min="0" max="99999" value="0" placeholder="Higher values appear first"></div>
       <div class="field full"><label for="entDescription">Synopsis / description</label><textarea id="entDescription" maxlength="5000" placeholder="Write a useful description of this title..."></textarea></div>
       <div class="field full"><label for="entTags">Search tags <span>(comma-separated)</span></label><input id="entTags" type="text" placeholder="action, fantasy, romance, adventure, korean drama"></div>
-    </div><div class="fe-ent-check-row"><label><input id="entFeatured" type="checkbox"><span><strong>Featured title</strong><small>Can be shown in the main hero spotlight.</small></span></label><label><input id="entRecommended" type="checkbox"><span><strong>Recommended</strong><small>Add this title to the recommended shelf.</small></span></label></div></section>
+    </div>
+        <div class="fe-ent-check-row"><label><input id="entTopHeroBanner" type="checkbox"><span><strong>Top Hero Banner</strong><small>Pin as the single full-width banner at the top of Entertainment.</small></span></label><label><input id="entFeatured" type="checkbox">
+<label><input id="entFeatured" type="checkbox"><span><strong>Featured title</strong><small>Can be shown in the main hero spotlight.</small></span></label><label><input id="entRecommended" type="checkbox"><span><strong>Recommended</strong><small>Add this title to the recommended shelf.</small></span></label></div></section>
 
     <section class="panel fe-ent-form-panel"><div class="panel-title"><i class="fa-solid fa-images"></i><span>Artwork &amp; screenshots</span></div><div class="form-grid">
       <div class="field full"><label for="entCoverUrl">Poster / card cover image URL</label><input id="entCoverUrl" type="url" placeholder="https://example.com/poster.jpg"></div>
@@ -4178,6 +4180,7 @@ function feEntAdminDataFromForm() {
                 coverUrl: value("entCoverUrl"), backgroundUrl: value("entBackgroundUrl"), screenshots: feEntAdminList(value("entScreenshotUrls")),
         trailerUrl: value("entTrailerUrl"), videos: feEntAdminList(value("entVideoUrls")), downloadUrl: value("entDownloadUrl"), downloadLinks: feEntCollectMirrorRows(),
         tmdbId: value("entTmdbId"), imdbId: value("entImdbId"), seasonCount: Math.max(0, Number(value("entSeasonCount")) || 0), episodeCount: Math.max(0, Number(value("entEpisodeCount")) || 0), showEpisodes: document.getElementById("entShowEpisodes").checked,
+        topHeroBanner: document.getElementById("entTopHeroBanner").checked,
         featured: document.getElementById("entFeatured").checked, recommended: document.getElementById("entRecommended").checked
     };
 }
@@ -4218,6 +4221,7 @@ function feEntAdminClearForm() {
     const container = document.getElementById("entMirrorRows");
     if (container) container.innerHTML = "";
     document.getElementById("entCategory").value = "anime";
+    document.getElementById("entTopHeroBanner").checked = false;
     document.getElementById("entFeatured").checked = false;
     document.getElementById("entRecommended").checked = false;
     document.getElementById("entShowEpisodes").checked = false;
@@ -4254,6 +4258,7 @@ function feEntAdminEdit(id) {
     }
 
     val("entTmdbId", item.tmdbId); val("entImdbId", item.imdbId); val("entSeasonCount", item.seasonCount); val("entEpisodeCount", item.episodeCount); document.getElementById("entShowEpisodes").checked = item.showEpisodes === true;
+    document.getElementById("entTopHeroBanner").checked = item.topHeroBanner === true;
     document.getElementById("entFeatured").checked = item.featured === true;
     document.getElementById("entRecommended").checked = item.recommended === true;
     document.getElementById("entFormHeading").textContent = `Edit: ${item.title}`;
@@ -4303,6 +4308,13 @@ async function feEntAdminSave(event) {
     entSaveBtn.disabled = true;
     entSaveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
     try {
+        if (data.topHeroBanner) {
+    const prevEntHeroes = allEntertainment.filter(entry => entry.topHeroBanner === true && entry.id !== editingEntertainmentId);
+    for (const prev of prevEntHeroes) {
+        await updateDoc(doc(db, "entertainment", prev.id), { topHeroBanner: false });
+    }
+}
+
         if (editingEntertainmentId) {
             await updateDoc(doc(db, "entertainment", editingEntertainmentId), { ...data, updatedAt: serverTimestamp() });
             showToast("✓ Entertainment title updated successfully.");
