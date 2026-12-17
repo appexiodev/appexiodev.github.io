@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FistEngine Visual Website Manager</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<script>
+  [
+    "https://fonts." + "googleapis.com" + "/css2?family=Inter:wght@400;600;700;800;900&display=swap",
+    "https://cdnjs." + "cloudflare.com" + "/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+  ].forEach(href => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = href;
+    document.head.appendChild(l);
+  });
+</script>
+
+
+<style>
+  :root {
+    --bg: #080c14;
+    --bar: #0e1624;
+    --panel: #111c2d;
+    --line: rgba(102, 192, 244, 0.22);
+    --teal: #6ce7dc;
+    --blue: #66c0f4;
+    --green: #a4d007;
+    --danger: #ff6b81;
+    --text: #eef5fc;
+    --muted: #8fa6c0;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, sans-serif;
+    overflow: hidden;
+  }
+  .mgr-bar {
+    height: 54px;
+    background: var(--bar);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 10px;
+    z-index: 100;
+  }
+  .mgr-left, .mgr-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mgr-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 0.6px;
+    color: var(--teal);
+    text-transform: uppercase;
+  }
+  .mgr-brand img { width: 24px; height: 24px; object-fit: contain; }
+  .mgr-select, .mgr-btn {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: #142236;
+    color: var(--text);
+    font: 700 11px Inter, sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.16s ease;
+  }
+  .mgr-select:hover, .mgr-btn:hover { border-color: var(--teal); color: #fff; }
+  .mgr-btn.edit-toggle.active {
+    background: rgba(108, 231, 220, 0.18);
+    border-color: var(--teal);
+    color: var(--teal);
+    box-shadow: 0 0 14px rgba(108, 231, 220, 0.25);
+  }
+  .mgr-btn.save-btn {
+    background: linear-gradient(90deg, #a4d007, #75a313);
+    border: 0;
+    color: #101a05;
+    font-weight: 900;
+  }
+  .mgr-btn.save-btn:hover { filter: brightness(1.08); color: #081002; }
+  .mgr-btn.danger-btn {
+    background: rgba(255, 107, 129, 0.12);
+    border-color: rgba(255, 107, 129, 0.35);
+    color: #ff9aa8;
+  }
+  .mgr-status {
+    font-size: 11px;
+    color: var(--muted);
+    max-width: 260px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mgr-status.ok { color: #a4d007; }
+  .mgr-status.err { color: var(--danger); }
+  .mgr-workspace {
+    display: flex;
+    height: calc(100vh - 54px);
+    width: 100%;
+  }
+  .mgr-frame-wrap {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    background: #05080f;
+  }
+  #siteFrame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #0b101c;
+  }
+  .mgr-inspector {
+    width: 330px;
+    flex: none;
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 14px;
+    gap: 12px;
+  }
+  .mgr-inspector[hidden] { display: none !important; }
+  .ins-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ins-head h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+  .ins-selector {
+    font-family: monospace;
+    font-size: 10px;
+    color: var(--blue);
+    background: rgba(0, 0, 0, 0.35);
+    padding: 6px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    word-break: break-all;
+  }
+  .ins-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    background: rgba(7, 12, 22, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .ins-group-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ins-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ins-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
+    color: #c2d4e6;
+    font-weight: 700;
+  }
+  .ins-field input[type="text"],
+  .ins-field select {
+    height: 32px;
+    padding: 0 8px;
+    background: #080e18;
+    border: 1px solid rgba(150, 184, 211, 0.24);
+    color: #fff;
+    font-size: 11px;
+    width: 100%;
+  }
+  .ins-color-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ins-color-wrap input[type="color"] {
+    width: 34px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: transparent;
+    cursor: pointer;
+  }
+  .ins-actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .ins-mini-btn {
+    height: 32px;
+    border: 1px solid var(--line);
+    background: #17273d;
+    color: #e4f0fb;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .ins-mini-btn:hover { border-color: var(--teal); color: #fff; }
+  .ins-mini-btn.danger {
+    background: rgba(255, 107, 129, 0.14);
+    border-color: rgba(255, 107, 129, 0.4);
+    color: #ff9aa8;
+  }
+  .ins-empty {
+    text-align: center;
+    padding: 36px 14px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .ins-empty i {
+    font-size: 26px;
+    color: var(--teal);
+    margin-bottom: 10px;
+    display: block;
+  }
+  .mgr-auth-lock {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(5, 9, 17, 0.94);
+    backdrop-filter: blur(14px);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+  }
+  .mgr-auth-lock[hidden] { display: none !important; }
+  .mgr-auth-box {
+    width: min(100%, 380px);
+    padding: 28px;
+    background: #101826;
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mgr-auth-box h2 { margin: 0; font-size: 20px; color: #fff; }
+  .mgr-auth-box p { margin: 0; font-size: 12px; color: var(--muted); }
+  .mgr-auth-box input {
+    height: 40px;
+    padding: 0 12px;
+    background: #080d16;
+    border: 1px solid var(--line);
+    color: #fff;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+
+<header class="mgr-bar">
+  <div class="mgr-left">
+    <div class="mgr-brand"><img src="favicon.png" alt=""><span>Site Manager</span></div>
+    <select class="mgr-select" id="pageSelector" title="Choose HTML page to edit">
+      <option value="index.html">index.html (Store &amp; Entertainment)</option>
+      <option value="about-us.html">about-us.html (About)</option>
+      <option value="privacy-policy.html">privacy-policy.html (Privacy)</option>
+      <option value="terms.html">terms.html (Terms)</option>
+      <option value="contact.html">contact.html (Contact)</option>
+      <option value="User-Console.html">User-Console.html (Upload)</option>
+    </select>
+    <button type="button" class="mgr-btn edit-toggle" id="toggleEditBtn">
+      <i class="fa-solid fa-pen-to-square"></i> <span>Edit: OFF</span>
+    </button>
+  </div>
+
+  <div class="mgr-right">
+    <span class="mgr-status" id="mgrStatus">Ready</span>
+    <button type="button" class="mgr-btn danger-btn" id="resetPageBtn" title="Clear saved visual overrides for this page">
+      <i class="fa-solid fa-rotate-left"></i> <span>Reset Page</span>
+    </button>
+    <button type="button" class="mgr-btn save-btn" id="saveLiveBtn">
+      <i class="fa-solid fa-cloud-arrow-up"></i> <span>Save &amp; Publish Live</span>
+    </button>
+  </div>
+</header>
+
+<div class="mgr-workspace">
+  <div class="mgr-frame-wrap">
+    <iframe id="siteFrame" src="index.html?manager=1"></iframe>
+  </div>
+
+  <aside class="mgr-inspector" id="mgrInspector">
+    <div class="ins-head">
+      <h3><i class="fa-solid fa-sliders"></i> Element Editor</h3>
+      <button type="button" class="ins-mini-btn" id="deselectBtn">Close</button>
+    </div>
+
+    <div class="ins-empty" id="insEmptyState">
+      <i class="fa-solid fa-arrow-pointer"></i>
+      Turn on <strong>Edit</strong> at the top, then click any button, logo, card, or text inside the website preview to customize or move it.
+    </div>
+
+    <div id="insControls" hidden style="display:flex;flex-direction:column;gap:11px;">
+      <div class="ins-selector" id="insSelectorLabel"></div>
+
+      <div class="ins-group">
+        <div class="ins-group-title">Text &amp; Link</div>
+        <label class="ins-field">Button / Element Text
+          <input type="text" id="propText" placeholder="Enter new text...">
+        </label>
+        <label class="ins-field" id="propHrefWrap" hidden>Link URL (href)
+          <input type="text" id="propHref" placeholder="https://... or page.html">
+        </label>
+      </div>
+
+      <div class="ins-group">
+        <div class="ins-group-title">Colors &amp; Corners</div>
+        <div class="ins-row">
+          <label class="ins-field">Background
+            <div class="ins-color-wrap">
+              <input type="color" id="propBgPicker" value="#1a9fff">
+              <input type="text" id="propBgText" placeholder="transparent">
+            </div>
+          </label>
+          <label class="ins-field">Text Color
+            <div class="ins-color-wrap">
+              <input type="color" id="propColorPicker" value="#ffffff">
+              <input type="text" id="propColorText" placeholder="#ffffff">
+            </div>
+          </label>
+        </div>
+        <div class="ins-row">
+          <label class="ins-field">Border Color
+            <input type="text" id="propBorderColor" placeholder="#6ce7dc">
+          </label>
+          <label class="ins-field">Corner Radius
+            <input type="text" id="propRadius" placeholder="0px or 12px">
+          </label>
+        </div>
+      </div>
+
+      <div class="ins-group">
+        <div class="ins-group-title">Size, Position &amp; Move</div>
+        <div class="ins-row">
+          <label class="ins-field">Width
+            <input type="text" id="propWidth" placeholder="auto or 160px">
+          </label>
+          <label class="ins-field">Height
+            <input type="text" id="propHeight" placeholder="auto or 42px">
+          </label>
+        </div>
+        <div class="ins-row">
+          <label class="ins-field">Position Mode
+            <select id="propPosition">
+              <option value="">Default</option>
+              <option value="relative">Relative (Nudge)</option>
+              <option value="sticky">Sticky</option>
+              <option value="fixed">Fixed on Screen</option>
+            </select>
+          </label>
+          <label class="ins-field">Font Size
+            <input type="text" id="propFontSize" placeholder="12px">
+          </label>
+        </div>
+        <div class="ins-row">
+          <label class="ins-field">Move X (Left)
+            <input type="text" id="propLeft" placeholder="0px">
+          </label>
+          <label class="ins-field">Move Y (Top)
+            <input type="text" id="propTop" placeholder="0px">
+          </label>
+        </div>
+        <div class="ins-actions-grid">
+          <button type="button" class="ins-mini-btn" id="moveEarlierBtn"><i class="fa-solid fa-arrow-left"></i> Move Left / Up</button>
+          <button type="button" class="ins-mini-btn" id="moveLaterBtn">Move Right / Down <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+
+      <div class="ins-group">
+        <div class="ins-group-title">Hover Animation</div>
+        <label class="ins-field">Hover Effect
+          <select id="propHover">
+            <option value="">Default</option>
+            <option value="lift">Smooth Lift Up</option>
+            <option value="glow">Teal Neon Glow</option>
+            <option value="scale">Smooth Zoom (1.05x)</option>
+            <option value="bright">Brighten</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="ins-group">
+        <div class="ins-group-title">Visibility</div>
+        <div class="ins-actions-grid">
+          <button type="button" class="ins-mini-btn danger" id="hideElementBtn"><i class="fa-solid fa-eye-slash"></i> Hide / Remove</button>
+          <button type="button" class="ins-mini-btn" id="resetElementBtn"><i class="fa-solid fa-rotate-left"></i> Reset Element</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+<script type="module">
+  const fbBase = "https://www." + "gstatic.com/firebasejs/12.18.0/";
+  const { initializeApp, getApps } = await import(fbBase + "firebase-app.js");
+  const { getFirestore, doc, getDoc, setDoc } = await import(fbBase + "firebase-firestore.js");
+
+  const firebaseConfig = {
+
+            apiKey: "AIzaSyABU60kwZik2S1_8Dx7sfT6HfGBIr935Bw",
+
+            authDomain:
+                "apkcity-30fa1.firebaseapp.com",
+
+            projectId:
+                "apkcity-30fa1",
+
+            storageBucket:
+                "apkcity-30fa1.firebasestorage.app",
+
+            messagingSenderId:
+                "965202080311",
+
+            appId:
+                "1:965202080311:web:6419bf702de3dcf024c5b2"
+  };
+
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  let editMode = false;
+  let selectedEl = null;
+  let selectedSelector = "";
+  let pageState = { styles: {}, elements: {}, customCss: "" };
+
+  const frame = document.getElementById("siteFrame");
+  const pageSelector = document.getElementById("pageSelector");
+  const toggleEditBtn = document.getElementById("toggleEditBtn");
+  const saveLiveBtn = document.getElementById("saveLiveBtn");
+  const resetPageBtn = document.getElementById("resetPageBtn");
+  const statusEl = document.getElementById("mgrStatus");
+  const insEmpty = document.getElementById("insEmptyState");
+  const insControls = document.getElementById("insControls");
+
+  function setStatus(msg, type = "") {
+    statusEl.textContent = msg;
+    statusEl.className = `mgr-status ${type}`;
+  }
+
+  function currentPageKey() {
+    return pageSelector.value.replace(/\.html$/i, "").replace(/[^a-z0-9_-]/gi, "_") || "index";
+  }
+
+    // Load saved overrides immediately on startup
+  loadPageOverrides();
+
+
+  // Build unique CSS selector for any clicked element inside iframe
+  function getUniqueSelector(el) {
+    if (!el || el.nodeType !== 1) return "";
+    if (el.id && !/^\d/.test(el.id)) return `#${CSS.escape(el.id)}`;
+
+    const parts = [];
+    let curr = el;
+    while (curr && curr.nodeType === 1 && curr.tagName !== "HTML" && curr.tagName !== "BODY") {
+      if (curr.id && !/^\d/.test(curr.id)) {
+        parts.unshift(`#${CSS.escape(curr.id)}`);
+        break;
+      }
+      let part = curr.tagName.toLowerCase();
+      const parent = curr.parentElement;
+      if (parent) {
+        const sameTag = Array.from(parent.children).filter(c => c.tagName === curr.tagName);
+        if (sameTag.length > 1) {
+          part += `:nth-of-type(${sameTag.indexOf(curr) + 1})`;
+        }
+      }
+      parts.unshift(part);
+      curr = parent;
+    }
+    return parts.join(" > ");
+  }
+
+  // Compile style dictionary into clean CSS
+  function buildCssFromState() {
+    let css = "";
+    Object.entries(pageState.styles || {}).forEach(([sel, rules]) => {
+      const decls = [];
+      if (rules.background) decls.push(`background: ${rules.background} !important;`);
+      if (rules.color) decls.push(`color: ${rules.color} !important;`);
+      if (rules.borderColor) decls.push(`border-color: ${rules.borderColor} !important;`);
+      if (rules.borderRadius) decls.push(`border-radius: ${rules.borderRadius} !important;`);
+      if (rules.width) decls.push(`width: ${rules.width} !important; min-width: ${rules.width} !important;`);
+      if (rules.height) decls.push(`height: ${rules.height} !important; min-height: ${rules.height} !important;`);
+      if (rules.fontSize) decls.push(`font-size: ${rules.fontSize} !important;`);
+      if (rules.position) decls.push(`position: ${rules.position} !important; z-index: 1550 !important;`);
+      if (rules.left) decls.push(`left: ${rules.left} !important;`);
+      if (rules.top) decls.push(`top: ${rules.top} !important;`);
+      if (rules.order !== undefined && rules.order !== "") decls.push(`order: ${rules.order} !important;`);
+      if (rules.hover) decls.push(`transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;`);
+
+      if (decls.length) css += `${sel} { ${decls.join(" ")} }\n`;
+
+      if (rules.hover === "lift") css += `${sel}:hover { transform: translateY(-3px) !important; }\n`;
+      if (rules.hover === "glow") css += `${sel}:hover { box-shadow: 0 0 18px rgba(108, 231, 220, 0.48) !important; border-color: #6ce7dc !important; }\n`;
+      if (rules.hover === "scale") css += `${sel}:hover { transform: scale(1.05) !important; }\n`;
+      if (rules.hover === "bright") css += `${sel}:hover { filter: brightness(1.18) !important; }\n`;
+    });
+    pageState.customCss = css;
+    return css;
+  }
+
+  function injectPreviewStyles() {
+    const docObj = frame.contentDocument;
+    if (!docObj) return;
+    let tag = docObj.getElementById("fe-live-overrides-css");
+    if (!tag) {
+      tag = docObj.createElement("style");
+      tag.id = "fe-live-overrides-css";
+      docObj.head.appendChild(tag);
+    }
+    tag.textContent = buildCssFromState();
+
+    Object.entries(pageState.elements || {}).forEach(([sel, cfg]) => {
+      try {
+        docObj.querySelectorAll(sel).forEach(el => {
+          if (cfg.hidden === true) el.style.setProperty("display", "none", "important");
+          else if (cfg.hidden === false) el.style.removeProperty("display");
+          if (typeof cfg.text === "string") {
+            const span = el.querySelector("span");
+            if (span && el.children.length <= 2) span.textContent = cfg.text;
+            else if (!el.children.length) el.textContent = cfg.text;
+          }
+          if (typeof cfg.href === "string" && el.tagName === "A") {
+            el.setAttribute("href", cfg.href);
+          }
+        });
+      } catch (_) {}
+    });
+  }
+
+  async function loadPageOverrides() {
+    try {
+      const snap = await getDoc(doc(db, "site_overrides", currentPageKey()));
+      pageState = snap.exists()
+        ? { styles: {}, elements: {}, customCss: "", ...snap.data() }
+        : { styles: {}, elements: {}, customCss: "" };
+      injectPreviewStyles();
+      setStatus(`Loaded ${pageSelector.value}`, "ok");
+    } catch (err) {
+      setStatus("Could not load saved overrides", "err");
+    }
+  }
+  // Toggle Edit Mode inside iframe
+  toggleEditBtn.addEventListener("click", () => {
+    editMode = !editMode;
+    toggleEditBtn.classList.toggle("active", editMode);
+    toggleEditBtn.innerHTML = editMode
+      ? `<i class="fa-solid fa-pen-to-square"></i> <span>Edit: ON</span>`
+      : `<i class="fa-solid fa-pen-to-square"></i> <span>Edit: OFF</span>`;
+
+    const docObj = frame.contentDocument;
+    if (!docObj) return;
+    let helperStyle = docObj.getElementById("fe-mgr-helper-style");
+    if (!helperStyle) {
+      helperStyle = docObj.createElement("style");
+      helperStyle.id = "fe-mgr-helper-style";
+      docObj.head.appendChild(helperStyle);
+    }
+    helperStyle.textContent = editMode
+      ? `body.fe-edit-active * { cursor: crosshair !important; } .fe-mgr-hover { outline: 2px dashed #6ce7dc !important; outline-offset: 2px !important; } .fe-mgr-selected { outline: 2px solid #a4d007 !important; outline-offset: 2px !important; box-shadow: 0 0 0 4px rgba(164, 208, 7, 0.25) !important; }`
+      : "";
+    docObj.body.classList.toggle("fe-edit-active", editMode);
+    if (!editMode && selectedEl) {
+      selectedEl.classList.remove("fe-mgr-selected");
+      selectedEl = null;
+      insControls.hidden = true;
+      insEmpty.hidden = false;
+    }
+  });
+
+  // Bind iframe click/hover events once loaded
+  frame.addEventListener("load", () => {
+    const docObj = frame.contentDocument;
+    if (!docObj) return;
+    injectPreviewStyles();
+
+    const intro = docObj.getElementById("fistengineWelcomeIntro");
+    if (intro) intro.remove();
+
+    let lastHovered = null;
+    docObj.addEventListener("mouseover", e => {
+      if (!editMode) return;
+      if (lastHovered) lastHovered.classList.remove("fe-mgr-hover");
+      lastHovered = e.target;
+      if (lastHovered && lastHovered !== docObj.body && lastHovered !== docObj.documentElement) {
+        lastHovered.classList.add("fe-mgr-hover");
+      }
+    });
+
+    docObj.addEventListener("click", e => {
+      if (!editMode) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (selectedEl) selectedEl.classList.remove("fe-mgr-selected");
+      selectedEl = e.target;
+      selectedEl.classList.add("fe-mgr-selected");
+      selectedSelector = getUniqueSelector(selectedEl);
+
+      populateInspector();
+    }, true);
+  });
+
+  function populateInspector() {
+    if (!selectedEl || !selectedSelector) return;
+    insEmpty.hidden = true;
+    insControls.hidden = false;
+    document.getElementById("insSelectorLabel").textContent = selectedSelector;
+
+    const rules = pageState.styles[selectedSelector] || {};
+    const elemCfg = pageState.elements[selectedSelector] || {};
+
+    const span = selectedEl.querySelector("span");
+    document.getElementById("propText").value = elemCfg.text ?? (span && selectedEl.children.length <= 2 ? span.textContent : (!selectedEl.children.length ? selectedEl.textContent : ""));
+    const hrefWrap = document.getElementById("propHrefWrap");
+    hrefWrap.hidden = selectedEl.tagName !== "A";
+    document.getElementById("propHref").value = elemCfg.href ?? (selectedEl.getAttribute("href") || "");
+
+    document.getElementById("propBgText").value = rules.background || "";
+    document.getElementById("propColorText").value = rules.color || "";
+    document.getElementById("propBorderColor").value = rules.borderColor || "";
+    document.getElementById("propRadius").value = rules.borderRadius || "";
+    document.getElementById("propWidth").value = rules.width || "";
+    document.getElementById("propHeight").value = rules.height || "";
+    document.getElementById("propPosition").value = rules.position || "";
+    document.getElementById("propFontSize").value = rules.fontSize || "";
+    document.getElementById("propLeft").value = rules.left || "";
+    document.getElementById("propTop").value = rules.top || "";
+    document.getElementById("propHover").value = rules.hover || "";
+  }
+
+  function updateSelectedRule(key, val) {
+    if (!selectedSelector) return;
+    if (!pageState.styles[selectedSelector]) pageState.styles[selectedSelector] = {};
+    if (val === "" || val === null) delete pageState.styles[selectedSelector][key];
+    else pageState.styles[selectedSelector][key] = val;
+    injectPreviewStyles();
+  }
+
+  function updateSelectedElement(key, val) {
+    if (!selectedSelector) return;
+    if (!pageState.elements[selectedSelector]) pageState.elements[selectedSelector] = {};
+    pageState.elements[selectedSelector][key] = val;
+    injectPreviewStyles();
+  }
+
+  // Bind inspector inputs
+  document.getElementById("propText").addEventListener("input", e => updateSelectedElement("text", e.target.value));
+  document.getElementById("propHref").addEventListener("input", e => updateSelectedElement("href", e.target.value));
+
+  document.getElementById("propBgPicker").addEventListener("input", e => {
+    document.getElementById("propBgText").value = e.target.value;
+    updateSelectedRule("background", e.target.value);
+  });
+  document.getElementById("propBgText").addEventListener("input", e => updateSelectedRule("background", e.target.value.trim()));
+
+  document.getElementById("propColorPicker").addEventListener("input", e => {
+    document.getElementById("propColorText").value = e.target.value;
+    updateSelectedRule("color", e.target.value);
+  });
+  document.getElementById("propColorText").addEventListener("input", e => updateSelectedRule("color", e.target.value.trim()));
+
+  document.getElementById("propBorderColor").addEventListener("input", e => updateSelectedRule("borderColor", e.target.value.trim()));
+  document.getElementById("propRadius").addEventListener("input", e => updateSelectedRule("borderRadius", e.target.value.trim()));
+  document.getElementById("propWidth").addEventListener("input", e => updateSelectedRule("width", e.target.value.trim()));
+  document.getElementById("propHeight").addEventListener("input", e => updateSelectedRule("height", e.target.value.trim()));
+  document.getElementById("propPosition").addEventListener("change", e => updateSelectedRule("position", e.target.value));
+  document.getElementById("propFontSize").addEventListener("input", e => updateSelectedRule("fontSize", e.target.value.trim()));
+  document.getElementById("propLeft").addEventListener("input", e => updateSelectedRule("left", e.target.value.trim()));
+  document.getElementById("propTop").addEventListener("input", e => updateSelectedRule("top", e.target.value.trim()));
+  document.getElementById("propHover").addEventListener("change", e => updateSelectedRule("hover", e.target.value));
+
+  // Flex/Grid Reorder Buttons
+  document.getElementById("moveEarlierBtn").addEventListener("click", () => {
+    if (!selectedSelector) return;
+    const curr = Number(pageState.styles[selectedSelector]?.order || 0);
+    updateSelectedRule("order", curr - 1);
+  });
+  document.getElementById("moveLaterBtn").addEventListener("click", () => {
+    if (!selectedSelector) return;
+    const curr = Number(pageState.styles[selectedSelector]?.order || 0);
+    updateSelectedRule("order", curr + 1);
+  });
+
+  // Hide / Remove & Reset Element
+  document.getElementById("hideElementBtn").addEventListener("click", () => {
+    updateSelectedElement("hidden", true);
+    setStatus("Element hidden (click Save to publish)", "ok");
+  });
+
+  document.getElementById("resetElementBtn").addEventListener("click", () => {
+    if (!selectedSelector) return;
+    delete pageState.styles[selectedSelector];
+    delete pageState.elements[selectedSelector];
+    frame.contentWindow.location.reload();
+    setStatus("Element reset", "ok");
+  });
+
+  document.getElementById("deselectBtn").addEventListener("click", () => {
+    if (selectedEl) selectedEl.classList.remove("fe-mgr-selected");
+    selectedEl = null;
+    insControls.hidden = true;
+    insEmpty.hidden = false;
+  });
+
+  // Switch HTML page
+  pageSelector.addEventListener("change", () => {
+    selectedEl = null;
+    insControls.hidden = true;
+    insEmpty.hidden = false;
+        frame.src = `${pageSelector.value}?manager=1`;
+    loadPageOverrides();
+  });
+
+    // SAVE & PUBLISH LIVE TO FIRESTORE
+  saveLiveBtn.addEventListener("click", async () => {
+    saveLiveBtn.disabled = true;
+    setStatus("Saving & publishing live...");
+    try {
+      const customCss = buildCssFromState();
+      await setDoc(doc(db, "site_overrides", currentPageKey()), {
+        styles: pageState.styles || {},
+        elements: pageState.elements || {},
+        customCss,
+        updatedAt: Date.now()
+      });
+
+      setStatus("Published live to fistengine.github.io!", "ok");
+    } catch (err) {
+      console.error("Save failed:", err);
+      setStatus(`Save error: ${err.message}`, "err");
+    } finally {
+      saveLiveBtn.disabled = false;
+    }
+  });
+
+  // RESET ENTIRE PAGE
+  resetPageBtn.addEventListener("click", async () => {
+    if (!confirm(`Reset all visual edits on ${pageSelector.value} back to original defaults?`)) return;
+    try {
+      pageState = { styles: {}, elements: {}, customCss: "" };
+      await setDoc(doc(db, "site_overrides", currentPageKey()), pageState);
+      frame.contentWindow.location.reload();
+      setStatus("Page reset to original defaults", "ok");
+    } catch (err) {
+      setStatus(`Reset error: ${err.message}`, "err");
+    }
+  });
+</script>
+</body>
+</html>
