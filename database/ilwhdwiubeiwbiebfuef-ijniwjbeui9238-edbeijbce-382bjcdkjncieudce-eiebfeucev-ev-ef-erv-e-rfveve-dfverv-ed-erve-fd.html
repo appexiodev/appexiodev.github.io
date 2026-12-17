@@ -1945,14 +1945,15 @@ APK / Installer File
 </div>
 
 <div class="field full" style="margin-top:22px">
-  <label>Gameplay & Video Previews <span>Paste direct MP4 or WebM links hosted in your GitHub repository. Featured games use the first clip in the homepage showcase.</span></label>
+  <label>Gameplay & Video Previews <span>Paste YouTube, Vimeo, or direct MP4/WebM links. Featured items use the first clip in the homepage showcase.</span></label>
   <div class="form-grid">
-    <div class="field"><label for="video1">Preview video 1</label><input id="video1" type="url" placeholder="https://appexio.github.io/media/gameplay-1.mp4"></div>
-    <div class="field"><label for="video2">Preview video 2</label><input id="video2" type="url" placeholder="https://appexio.github.io/media/gameplay-2.mp4"></div>
-    <div class="field"><label for="video3">Preview video 3</label><input id="video3" type="url" placeholder="https://appexio.github.io/media/gameplay-3.mp4"></div>
+    <div class="field"><label for="video1">Preview video 1</label><input id="video1" type="url" placeholder="https://youtube.com... or .mp4"></div>
+    <div class="field"><label for="video2">Preview video 2</label><input id="video2" type="url" placeholder="https://youtube.com... or .mp4"></div>
+    <div class="field"><label for="video3">Preview video 3</label><input id="video3" type="url" placeholder="https://youtube.com... or .mp4"></div>
   </div>
-  <small style="display:block;margin-top:8px;color:#8795a8;font-size:10px;line-height:1.6">Use a direct file URL ending in .mp4, .webm or .ogg (not a GitHub repository page). The homepage featured preview autoplays muted and loops; the product page plays through the saved clips.</small>
+  <small style="display:block;margin-top:8px;color:#8795a8;font-size:10px;line-height:1.6">Supports YouTube links (watch, youtu.be, shorts), Vimeo links, or direct .mp4, .webm, and .ogg video files.</small>
 </div>
+
 
 
 <br>
@@ -3564,15 +3565,19 @@ function validateData(data) {
 
     }
 
-    for (const videoUrl of data.videos) {
+        for (const videoUrl of data.videos) {
         try {
             const parsed = new URL(videoUrl);
-            if (!/^https?:$/.test(parsed.protocol) || !/\.(mp4|webm|ogg)$/i.test(parsed.pathname)) {
-                showToast("Video previews must be direct MP4, WebM or OGG file links.");
+            const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+            const isDirectVideo = /\.(mp4|webm|ogg|m4v)$/i.test(parsed.pathname);
+            const isYouTube = /^(youtube\.com|m\.youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(host);
+            const isVimeo = /^(vimeo\.com|player\.vimeo\.com)$/.test(host);
+            if (!/^https?:$/.test(parsed.protocol) || (!isDirectVideo && !isYouTube && !isVimeo)) {
+                showToast("Video previews must be a valid YouTube, Vimeo, or direct MP4/WebM/OGG link.");
                 return false;
             }
         } catch (_) {
-            showToast("Please enter a valid direct video URL.");
+            showToast("Please enter a valid video URL.");
             return false;
         }
     }
